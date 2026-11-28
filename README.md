@@ -1,2 +1,37 @@
-# -
-这是一个面向个人和家庭用户的在线保险商城系统，聚合医疗险、重疾险、寿险、意外险等产品，围绕保险选购、方案配置、投保办理、保单管理和售后咨询提供一站式服务。用户既可以在商城页面中自主操作，也可以通过智能保险顾问，以自然语言完成咨询和业务引导。  项目不是单纯在页面中接入一个聊天窗口，而是把智能客服与商城的产品、方案、保单、理赔等业务能力连接起来：回答产品问题时查询真实产品数据，解释保障责任时检索对应条款，生成方案后交给用户确认，涉及业务办理时调用明确的业务接口。  保险选购的核心难点在于信息复杂和决策链长。用户通常知道自己的年龄、预算和家庭情况，却不清楚应该选择哪些险种，也难以独立理解等待期、免赔额、责任免除等条款。售后阶段，用户又需要理解理赔材料、办理流程和进度。
+# 保险商城智能顾问系统
+
+在线保险商城与智能顾问演示项目。前端使用 React、Vite 和 Ant Design，后端使用 FastAPI、LangGraph、PostgreSQL 和 Milvus，覆盖产品查询、条款检索和流式多轮咨询。
+
+## 本地运行
+
+在项目根目录复制配置模板，并将两处数据库密码设为同一个本地值。模型调用需要在后端配置里填入自己的 DeepSeek、DashScope 和 MinerU 凭据。Milvus 重排使用本地 YAML 中的 DashScope 密钥。
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env
+Copy-Item agent-service/.env.example agent-service/.env
+Copy-Item deploy/milvus/user.example.yaml deploy/milvus/user.yaml
+```
+
+将 `deploy/.env` 里的 `MILVUS_USER_CONFIG` 改为 `./milvus/user.yaml`，填入本地 MinIO 密码和 Milvus 重排配置，再启动依赖服务。
+
+```powershell
+docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d
+```
+
+后端需要 Python 3.14。在 `agent-service` 目录启动 FastAPI。
+
+```powershell
+uv sync --locked
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+在 `frontend` 目录启动前端，打开 http://localhost:5173 。
+
+```powershell
+npm ci
+npm run dev
+```
+
+条款检索需预先构建知识库。准备与产品目录的条款文件名相符、具备本地使用权限的 PDF，放入 `agent-service/data/raw/kb/`。启动 Ollama 并准备 `qwen3-embedding:0.6b` 模型，然后在 `agent-service` 目录运行 `uv run python -m scripts.ingest_rag`。
+
+前端默认使用固定演示用户，后端通过 `x-user-id` 识别演示会话。请在本机运行此版本。
